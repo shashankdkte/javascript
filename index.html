@@ -2635,6 +2635,27 @@ function explore10(mount,n,u,e,show,mode,memory){
  };
 }
 
+const syntaxChecks={
+ 1:{
+  quiz:{
+   0:['Is this an expression or a statement?','Expression','Statement','10 + 20 evaluates to the value 30, so it is an expression. You could store it in a variable or pass it to a function.','10 + 20'],
+   2:['Is this whole piece of code an expression or a statement?','Statement','Expression','An if statement decides whether a block of code runs. The condition age > 18 inside it is an expression, but the if itself produces no value and cannot be assigned to a variable.','if (age > 18) {\n  console.log("Adult");\n}'],
+   5:['Is this an expression or a statement?','Expression','Statement','The conditional operator evaluates to one of two values, "Adult" or "Minor". That is why it can sit on the right side of an assignment.','age >= 18 ? "Adult" : "Minor"'],
+   6:['Is this whole line an expression or a statement?','Statement','Expression','let age = 25; is a declaration statement that creates a variable. The 25 inside it is an expression.','let age = 25;']
+  },
+  interview:[
+   ['Is 10 + 20; an expression or a statement?','10 + 20;','The whole line is an expression statement. The part 10 + 20 is an expression that evaluates to 30. Standing alone as an instruction, it forms a statement, and the value 30 is discarded because nothing stores or uses it.'],
+   ['What is printed, and which parts are expressions and statements?','let result = 10 + 20;\nconsole.log(result);','It prints 30. The first line is a declaration statement, and 10 + 20 is the expression that produces the value stored in result. The second line is an expression statement. Inside it, result is an expression that evaluates to 30, and console.log(result) is a call expression that prints 30 and evaluates to undefined.'],
+   ['What is printed, and where are the expressions?','console.log(\n  10 + 20,\n  typeof 100,\n  5 > 2\n);','It prints 30 number true. Each argument is an expression: 10 + 20 gives 30, typeof 100 gives "number", and 5 > 2 gives true. The numbers and console.log are expressions too. The call itself is an expression that evaluates to undefined, and the whole instruction is an expression statement.']
+  ]
+ },
+ 20:{
+  interview:[
+   ['Which part of each is an expression?','function a() {\n  return 10;\n}\n\nconst b = function() {\n  return 10;\n};','The first is a function declaration. It is an instruction that creates the binding a, and a is available before that line runs. The second line is a declaration statement for b. The function() { return 10; } on its right side is a function expression, which produces a function value when that line runs. Calling b before then throws a ReferenceError.']
+  ]
+ }
+};
+
 function extend7(x,route,mode){
 const visMemory10={};
 const id=x[0],n=Number(id.slice(1)),u=additions7.units[n],items=additions7.items,project7=additions7.projects[u.p],module=x[1],article=document.querySelector('article.study8'),tabs=article.querySelector('.tabs8'),base='#'+route+'/'+id+'/',txt=esc8;
@@ -2663,6 +2684,7 @@ function interview(){
 return lead('How would you explain '+x[2]+' to a teammate?')+p('Give the short version aloud. Then walk through a concrete input and explain a failure.')+draft('spoken','Your 30-second answer')+
 fold('30-second answer',p(mainAnswer))+fold('Technical follow-up',p(tech)+p(u.task)+snippet(good)+p('For x = '+json(inputs[0])+', the expected result is '+answers[0]+'.'))+
 h('Three follow-up questions')+u.qs.map((k,i)=>fold(k+' · '+iq[i][0],caption(k)+p(iq[i][1])+draft(k)+fold('Hint · what to demonstrate',p(iq[i][2]))+fold('Answer and reasoning',iq[i][6]))).join('')+
+(syntaxChecks[n]?h('Expression or statement?')+syntaxChecks[n].interview.map(([title,code,answer],i)=>fold(title,snippet(code)+draft('syntax'+i)+fold('Answer and reasoning',p(answer)))).join(''):'')+
 h('What a strong answer demonstrates')+list7(iq.map(a=>a[2]))+note('Try the last question again with a different input. State any runtime or data assumptions that change the answer.');
 }
 function scene(){
@@ -2692,9 +2714,12 @@ function quizzes(){
  ];
  if(!u.check)cases[1][4]=plain(lessonData[n-1][2]);
  cases[5][4]=u.task;
+ const syntaxQuiz=syntaxChecks[n]?.quiz||{};
+ Object.assign(cases,syntaxQuiz);
  return p('Try each prediction before reading the feedback. A wrong answer stays open for a second attempt.')+'<output id=mark7 aria-live=polite>0 of 7 answered correctly</output>'+cases.map(([title,y,no,w,c],i)=>{
- const mix=((n*13+i*7)%11)<5;
- return '<div class=quiz7>'+h(i+1+'. '+title)+(c?snippet(c,i!==5):'')+'<div class=answers7>'+[mix?no:y,mix?y:no].map((v,k)=>btn(v,'data-answer7="'+(Number(mix)===k?1:0)+'"')).join('')+'</div><output aria-live=polite></output><template>'+e(w)+'</template></div>'}).join('')
+ const own=Boolean(syntaxQuiz[i]);
+ const mix=own?y!=='Expression':((n*13+i*7)%11)<5;
+ return '<div class=quiz7'+(own?' data-own7':'')+'>'+h(i+1+'. '+title)+(c?snippet(c,own||i!==5):'')+'<div class=answers7>'+[mix?no:y,mix?y:no].map((v,k)=>btn(v,'data-answer7="'+(Number(mix)===k?1:0)+'"')).join('')+'</div><output aria-live=polite></output><template>'+e(w)+'</template></div>'}).join('')
 }
 const work={};
 function edit(k,title,source,verify='',custom=false){
@@ -2795,8 +2820,21 @@ const [focus9,model9,program9,output9,trace9,change9,answer9,states9,host9,readi
 const case9=()=>'<section class="first9">'+h(focus9)+p(model9)+tag('Predict the output')+'<small>'+e(host9)+'</small>'+snippet(program9)+fold('How to read this code',p(reading9))+fold('Reveal output and reasoning',snippet(output9,false)+p(trace9))+'</section>';
 const deeper9=()=>'<section class="reason9">'+h(focus9)+fold('Review the example',p(model9)+snippet(program9)+snippet(output9,false))+table(states9)+h('Change one condition')+p(change9)+fold('Check your prediction',p(answer9))+'</section>';
 const technique=()=>deeper9()+fold('Recall the main idea',p(remind))+h('How it works')+mechanism+h('Trace one case')+snippet(src[0])+table([['Stage',labels[0]],...steps.map(([s,v])=>[s,v[0]])])+fold('Reveal result and reasoning',snippet(results[0],false)+p(reason))+h('Where you’ll use it')+uses;
+const syntaxPrimer=()=>before()+
+ h('Expression: produces a value')+p('An expression is a piece of code that JavaScript evaluates to get a value.')+
+ snippet('10 + 20            // 30\n"Hello" + " JS"    // "Hello JS"\n25 > 10            // true\nMath.max(10, 20)   // 20')+
+ h('Statement: performs an instruction')+p('A statement tells JavaScript to do something, such as create a variable, choose a path or repeat work.')+
+ snippet('let age = 25;       // creates a variable\n\nif (age > 18) {     // chooses whether to run\n  console.log("Adult");\n}\n\nfor (let i = 0; i < 3; i++) {\n  console.log(i);   // repeats\n}')+
+ h('The difference')+table([['Expression','Statement'],['Produces a value','Performs an instruction'],['Can go inside another expression','Cannot go where a value is expected'],['10 + 20','if (...) {}'],['age > 18','for (...) {}'],['myFunction()','let age = 25;']])+
+ p('Statements usually contain expressions. In the if above, age > 18 is an expression that produces true or false, and the statement uses that value to decide what happens next.')+
+ h('Three cases that look confusing')+
+ snippet('10 + 20;')+p('The whole line is an expression statement. The 10 + 20 inside it is an expression that produces 30, and that value is discarded.')+
+ snippet('x = 10')+p('An assignment is itself an expression, and its value is the value assigned, here 10. Writing let x = 10; is different: that whole line is a declaration statement.')+
+ snippet('const result = age >= 18 ? "Adult" : "Minor";')+p('The whole line is a declaration statement. The part after = is a conditional expression that produces "Adult" or "Minor".')+
+ note('Remember: expressions produce values, and statements structure and control what the program does.')+
+ '<p class=relay7>Function declarations and function expressions are covered in '+link('C020')+'</p>';
 const learn=[
- ['Start with a problem',()=>lead(u.story)+tag('Learning objective')+p(ex[2])+before()+case9()+h('The idea in plain language')+p(remind)+h('Technical definition')+definition+h('Why it matters')+purpose+note(ask)+fold('Check your reasoning',p(right+'. '+remind))],
+ [n===1?'Start with the basics':'Start with a problem',()=>(n===1?syntaxPrimer()+h('Now try a problem'):'')+lead(u.story)+tag('Learning objective')+p(ex[2])+(n===1?'':before())+case9()+h('The idea in plain language')+p(remind)+h('Technical definition')+definition+h('Why it matters')+purpose+note(ask)+fold('Check your reasoning',p(right+'. '+remind))],
  ['Mental model and mechanics',technique],
  ['Worked examples',()=>h('1. Predict the output')+example+draft('predict','What happens first, and what will you see?',2)+fold('Output and reasoning',output+why)+h('2. Change one condition')+p(question)+snippet(src[1])+fold('Trace '+labels[1],table([['Stage','State'],...steps.map(([s,v])=>[s,v[1]??v[0]]),['Result',results[1]]])+p(reason))+h('3. Follow a real requirement')+p(u.task)+solveCase()],
  ['Mistakes and boundary cases',()=>mistakes+h('Investigate a failure')+p(u.task)+snippet(bad)+p('Try x = '+json(inputs[j])+'. What will the caller actually get?')+fold('See the failing case',table([['Input','Observed','Expected'],[json(inputs[j]),failures[j],answers[j]]])+p(u.fault))+fold('Repair and retest',snippet(good)+examples)+h('New requirement')+p(u.apply)],
@@ -2889,13 +2927,14 @@ if(d.page7!==undefined){show(+d.page7,true);return}
 if(d.answer7!==undefined){const block=b.closest('.quiz7'),ok=d.answer7==='1';for(const c of b.parentNode.children)c.setAttribute('aria-pressed',String(c===b));block.dataset.correct=ok?'yes':'no'; const selected=b.textContent,correct=block.querySelector('[data-answer7="1"]').textContent,explain=block.querySelector('template').content.textContent;
  const number=arr('.quiz7').indexOf(block)+1;
  let message=explain;
- if(number===3||number===4){
+ const slot=block.hasAttribute('data-own7')?0:number;
+ if(slot===3||slot===4){
  const i=number-3;
  const stage=steps.find(([s,v])=>v.length>1&&v[0]!==v[1]);
  message=(ok?'':'You picked the outcome for '+labels[1-i]+'. ')+(stage?stage[0]+' · '+labels[i]+' → '+String(stage[1][i]).replace(/[.]$/,'')+'. ':'')+explain;
- }else if(number===5){
+ }else if(slot===5){
  message=(ok?'': 'That is the repaired result. Trace the displayed code first. ')+u.fault;
- }else if(number===6){
+ }else if(slot===6){
  message=(ok?'':'That is what the faulty version does. '+u.fault+' ')+'The requirement calls for '+answers[j]+'. '+u.walk;
  }else if(!ok){
  message='You chose “'+selected+'”. The applicable answer is “'+correct+'”. '+explain;
